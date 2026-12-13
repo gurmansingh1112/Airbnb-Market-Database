@@ -81,3 +81,51 @@ SELECT
     (SELECT COUNT(*) FROM stg_reviews) AS reviews,
     (SELECT COUNT(*) FROM stg_calendar) AS calendar,
     (SELECT COUNT(*) FROM stg_neighbourhoods) AS neighbourhoods;
+
+
+SELECT host_id
+FROM stg_listings
+GROUP BY host_id
+HAVING COUNT(DISTINCT host_name) > 1
+    OR COUNT(DISTINCT host_is_superhost) > 1
+    OR COUNT(DISTINCT host_identity_verified) > 1;
+
+SELECT
+    COUNT(*) AS total_listings,
+    COUNT(n.neighbourhood_id) AS matched_neighbourhoods,
+    COUNT(h.host_id) AS matched_hosts
+FROM stg_listings s
+LEFT JOIN boroughs b
+    ON TRIM(s.neighbourhood_group) = b.borough_name
+LEFT JOIN neighbourhoods n
+    ON TRIM(s.neighbourhood) = n.neighbourhood_name
+    AND b.borough_id = n.borough_id
+LEFT JOIN hosts h
+    ON s.host_id = h.host_id;
+
+SELECT
+    price,
+    bathrooms,
+    bedrooms,
+    beds,
+    first_review,
+    last_review,
+    review_scores_rating,
+    instant_bookable,
+    reviews_per_month
+FROM stg_listings
+LIMIT 20;
+
+SELECT
+    COUNT(*) AS total_records,
+    COUNT(NULLIF(TRIM(bathrooms), '')) AS populated_bathrooms,
+    COUNT(NULLIF(TRIM(instant_bookable), '')) AS populated_instant_bookable
+FROM stg_listings;
+
+-- Dono columns mein data nahi hai, isliye hata rahe hain
+ALTER TABLE listings
+DROP COLUMN bathrooms,
+DROP COLUMN instant_bookable;
+
+-- Check karna hai ki dono columns hat gaye hain
+DESCRIBE listings;

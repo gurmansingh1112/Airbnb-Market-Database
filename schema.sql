@@ -81,3 +81,10 @@ CREATE TABLE calendar (
 );
 
 SHOW TABLES;
+
+select * from boroughs limit 5;
+select * from neighbourhoods limit 5;
+select * from hosts limit 5;
+select * from listings limit 5;
+select * from reviews limit 5;
+select * from calendar limit 5;
