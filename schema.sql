@@ -1,18 +1,22 @@
+
 use airbnb_market;
 
+-- Storing Berlin's administrative districts with unique names
 create table boroughs (
     borough_id INT AUTO_INCREMENT PRIMARY KEY,
     borough_name VARCHAR(100) NOT NULL UNIQUE
 );
 
-Create table neighbourhoods(
-    neighbourhood_id int AUTO_INCREMENT PRIMARY KEY,
-    neighbourhood_name varchar(100) not null,
-    borough_id int not null,
-    foreign key(borough_id) REFERENCES boroughs(borough_id),
-    unique(borough_id, neighbourhood_name)
-)
+-- Storing neighbourhoods and link them to their respective boroughs
+CREATE TABLE neighbourhoods (
+    neighbourhood_id INT AUTO_INCREMENT PRIMARY KEY,
+    neighbourhood_name VARCHAR(100) NOT NULL,
+    borough_id INT NOT NULL,
+    FOREIGN KEY (borough_id) REFERENCES boroughs(borough_id),
+    UNIQUE (borough_id, neighbourhood_name)
+);
 
+-- Store host information, performance metrics and verification status
 CREATE TABLE hosts (
     host_id BIGINT PRIMARY KEY,
     host_name VARCHAR(255),
@@ -23,7 +27,7 @@ CREATE TABLE hosts (
     host_identity_verified BOOLEAN
 );
 
-
+-- Store property details, pricing, availability and review metrics
 CREATE TABLE listings (
     listing_id BIGINT PRIMARY KEY,
     listing_name TEXT,
@@ -48,13 +52,16 @@ CREATE TABLE listings (
     instant_bookable BOOLEAN,
     reviews_per_month DECIMAL(10,2),
 
+    -- Link each listing to its host
     FOREIGN KEY (host_id)
         REFERENCES hosts(host_id),
 
+    -- Link each listing to its geographical location
     FOREIGN KEY (neighbourhood_id)
         REFERENCES neighbourhoods(neighbourhood_id)
 );
 
+-- Store historical customer reviews associated with each listing
 CREATE TABLE reviews (
     review_id BIGINT PRIMARY KEY,
     listing_id BIGINT NOT NULL,
@@ -67,21 +74,25 @@ CREATE TABLE reviews (
         REFERENCES listings(listing_id)
 );
 
-CREATE TABLE calendar (
+-- Store daily availability and stay restrictions for each listing
+create table calendar (
     listing_id BIGINT NOT NULL,
     date DATE NOT NULL,
     available BOOLEAN,
     minimum_nights INT,
     maximum_nights INT,
 
-    PRIMARY KEY (listing_id, date),
+    -- Prevent duplicate calendar records for the same listing and date
+    primary key (listing_id, date),
 
-    FOREIGN KEY (listing_id)
+    foreign key (listing_id)
         REFERENCES listings(listing_id)
 );
 
+-- Verify that all database tables have been created
 SHOW TABLES;
 
+-- Inspect sample records from each table after data insertion
 select * from boroughs limit 5;
 select * from neighbourhoods limit 5;
 select * from hosts limit 5;

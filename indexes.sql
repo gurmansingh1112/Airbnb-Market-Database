@@ -1,7 +1,11 @@
--- Date ke basis par calendar data search karna efficient banana hai
-CREATE INDEX idx_calendar_date
+-- Database Indexing and Query Optimization
+
+-- Improving date-based filtering and retrieval
+-- of calendar availability records.
+create index idx_calendar_date
 ON calendar(date);
 
--- Review date ke basis par filtering efficient banani hai
-CREATE INDEX idx_review_date
+-- Improving date-based filtering and analysis
+-- of historical customer reviews.
+create index idx_review_date
 ON reviews(review_date);

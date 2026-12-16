@@ -26,7 +26,7 @@ group by h.host_id, h.host_name
 order by total_listings desc
 limit 10;
 
--- Superhosts aur normal hosts ki performance compare karni hai
+-- Compare the performance of superhosts and normal hosts
 SELECT
     CASE
         WHEN h.host_is_superhost = 1 THEN 'Superhost'
@@ -38,11 +38,11 @@ SELECT
 FROM hosts h
 JOIN listings l
 ON h.host_id = l.host_id
--- Unknown superhost status wale hosts nahi lene
+-- Exclude hosts with an unknown superhost status
 WHERE h.host_is_superhost IS NOT NULL
 GROUP BY h.host_is_superhost;
 
--- Price categories banakar unki ratings compare karni hain
+-- Create price categories and compare their ratings
 SELECT
     CASE
         WHEN l.price < 100 THEN 'Budget'
@@ -53,12 +53,12 @@ SELECT
     COUNT(l.listing_id) AS total_listings,
     ROUND(AVG(l.review_scores_rating), 2) AS avg_rating
 FROM listings l
--- Missing prices ko exclude karna hai
+-- Exclude listings with missing prices
 WHERE l.price IS NOT NULL
 GROUP BY price_category
 ORDER BY total_listings DESC;
 
--- Har month mein kitni Airbnb availability hai
+-- Check Airbnb availability for each month
 SELECT
     YEAR(date) AS year,
     MONTH(date) AS month,
@@ -70,7 +70,7 @@ WHERE available IS NOT NULL
 GROUP BY YEAR(date), MONTH(date)
 ORDER BY year, month;
 
--- Har month mein kitne reviews aaye, ye dekhna hai
+-- Check how many reviews were submitted in each month
 SELECT
     MONTH(review_date) AS month,
     COUNT(*) AS total_reviews
@@ -78,7 +78,7 @@ FROM reviews
 GROUP BY MONTH(review_date)
 ORDER BY month;
 
--- Affordable aur achhi rating wali locations dhundhni hain
+-- Find locations with affordable prices and good ratings
 SELECT
     b.borough_name,
     n.neighbourhood_name,
@@ -93,14 +93,14 @@ ON n.borough_id = b.borough_id
 WHERE l.price IS NOT NULL
 AND l.review_scores_rating IS NOT NULL
 GROUP BY b.borough_name, n.neighbourhood_name
--- Achhi average rating aur sufficient listings honi chahiye
+-- Require a good average rating and a sufficient number of listings
 HAVING AVG(l.review_scores_rating) >= 4.7
 AND COUNT(*) >= 20
 ORDER BY avg_price ASC
 LIMIT 10;
 
 
--- Har listing ka price uske area aur room type ke average se compare karna hai
+-- Compare each listing's price with the average for its area and room type
 WITH price_comparison AS (
     SELECT
         listing_id,
@@ -120,24 +120,24 @@ SELECT
     room_type,
     price,
     ROUND(avg_local_price, 2) AS avg_local_price,
-    -- Local average se kitna percent mehenga hai
+    -- Calculate how many percent above the local average the price is
     ROUND(
         (price - avg_local_price) / NULLIF(avg_local_price, 0) * 100, 2
     ) AS price_difference_pct
 FROM price_comparison
--- Average se 50% zyada expensive listings dekhni hain
+-- Find listings that are more than 50% above the average
 WHERE price > avg_local_price * 1.5
 ORDER BY price_difference_pct DESC
 LIMIT 20;
 
--- Pehle har host ki total listings count karni hain
+-- Count the total listings for each host
 WITH host_counts AS (
     SELECT host_id, COUNT(*) AS listing_count
     FROM listings
     GROUP BY host_id
 )
 SELECT
-    -- Listings ke hisaab se hosts ki category banani hai
+    -- Categorize hosts based on their number of listings
     CASE
         WHEN listing_count = 1 THEN 'Single-listing Host'
         WHEN listing_count <= 5 THEN 'Small Operator'
@@ -145,14 +145,14 @@ SELECT
     END AS host_category,
     COUNT(*) AS total_hosts,
     SUM(listing_count) AS total_listings,
-    -- Har category ka market share nikalna hai
+    -- Calculate the market share for each category
     ROUND(SUM(listing_count) * 100.0 /
         (SELECT COUNT(*) FROM listings), 2) AS market_share_pct
 FROM host_counts
 GROUP BY host_category
 ORDER BY total_listings DESC;
 
--- Har neighbourhood mein har host ki listings count karni hain
+-- Count listings for each host in every neighbourhood
 WITH host_counts AS (
     SELECT
         neighbourhood_id,
@@ -162,7 +162,7 @@ WITH host_counts AS (
     GROUP BY neighbourhood_id, host_id
 ),
 ranked_hosts AS (
-    -- Har neighbourhood ke andar hosts ki ranking karni hai
+    -- Rank hosts within each neighbourhood
     SELECT *,
         ROW_NUMBER() OVER (
             PARTITION BY neighbourhood_id
@@ -170,7 +170,7 @@ ranked_hosts AS (
         ) AS host_rank
     FROM host_counts
 )
--- Har neighbourhood ke top 3 hosts lene hain
+-- Select the top three hosts in each neighbourhood
 SELECT
     n.neighbourhood_name,
     h.host_name,
@@ -185,7 +185,7 @@ WHERE r.host_rank <= 3
 ORDER BY n.neighbourhood_name, r.host_rank;
 
 
--- Aisi listings dhundhni hain jinka koi review nahi hai
+-- Find listings that have no reviews
 SELECT
     l.listing_id,
     l.listing_name,
@@ -196,7 +196,7 @@ LEFT JOIN reviews r
 ON l.listing_id = r.listing_id
 WHERE r.review_id IS NULL;
 
--- July 2027 mein har neighbourhood ki availability dekhni hai
+-- Check availability in July 2027 for each neighbourhood
 EXPLAINw
 SELECT
     b.borough_name,

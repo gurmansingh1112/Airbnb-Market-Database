@@ -1,13 +1,16 @@
+-- Creating the project database with UTF-8 support for multilingual data
 CREATE DATABASE if NOT EXISTS airbnb_market
     DEFAULT CHARACTER SET = 'utf8mb4'
     collate = 'utf8mb4_unicode_ci';
 Use airbnb_market;
 
+-- Creating a staging table for Berlin's geographical data
 CREATE TABLE stg_neighbourhoods (
     neighbourhood_group VARCHAR(100),
     neighbourhood VARCHAR(150)
 );
 
+-- Importing neighbourhood data from the original CSV file
 LOAD DATA LOCAL INFILE 'c:\\Users\\Lenovo\\OneDrive\\Desktop\\Air_bnb_Data\\neighbourhoods.csv'
 INTO TABLE stg_neighbourhoods
 CHARACTER SET utf8mb4
@@ -16,13 +19,16 @@ OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
 IGNORE 1 LINES;
 
+-- Previewing the imported records
 SELECT * FROM stg_neighbourhoods limit 10;
 
+-- Counting total records, unique districts and neighbourhood names
 select count(*) as total_records,
     count(distinct neighbourhood_group) as total_districts,
     count(distinct neighbourhood) as total_neighbourhoods
  from stg_neighbourhoods;
 
+-- Checking for duplicate district and neighbourhood combinations
  SELECT
     neighbourhood_group,
     neighbourhood,
@@ -31,12 +37,13 @@ FROM stg_neighbourhoods
 GROUP BY neighbourhood_group, neighbourhood
 HAVING COUNT(*) > 1;
 
+-- Comparing total records with unique geographical combinations
 SELECT COUNT(*) AS total_records,
        COUNT(DISTINCT neighbourhood_group, neighbourhood)
        AS unique_records
 FROM stg_neighbourhoods;
 
-
+-- Extracting unique district names while excluding missing and empty values
 SELECT DISTINCT neighbourhood_group
 FROM stg_neighbourhoods
 WHERE neighbourhood_group IS NOT NULL
@@ -44,8 +51,8 @@ AND TRIM(neighbourhood_group) <> ''
 ORDER BY neighbourhood_group;
 
 
-
-
+-- Creating a staging table for daily listing availability
+-- Dates and stay restrictions are initially stored as text for cleaning
 CREATE TABLE stg_calendar (
     listing_id BIGINT,
     date VARCHAR(20),
@@ -54,6 +61,7 @@ CREATE TABLE stg_calendar (
     maximum_nights VARCHAR(20)
 );
 
+-- Importing the complete calendar dataset
 LOAD DATA LOCAL INFILE
 'C:\\Users\\Lenovo\\OneDrive\\Desktop\\Air_bnb_Data\\calendar.csv'
 INTO TABLE airbnb_market.stg_calendar
@@ -63,6 +71,7 @@ OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
 IGNORE 1 LINES;
 
+-- Verifying the number of imported calendar records
 SELECT COUNT(*) AS total_records
 FROM airbnb_market.stg_calendar;
 
@@ -72,6 +81,8 @@ LIMIT 5;
 
 USE airbnb_market;
 
+-- Creating a staging table containing the required listing attributes
+-- Most numerical and date attributes are stored as text before transformation
 CREATE TABLE stg_listings (
     listing_id BIGINT,
     listing_name TEXT,
@@ -104,6 +115,11 @@ CREATE TABLE stg_listings (
     reviews_per_month VARCHAR(20)
 );
 
+-- Importing only the required attributes from the listings dataset.
+-- SQL reads CSV fields according to their position in the file.
+-- Unnecessary fields are assigned to @dummy variables instead of
+-- being stored in the staging table.
+
 LOAD DATA LOCAL INFILE
 'C:\\Users\\Lenovo\\OneDrive\\Desktop\\Air_bnb_Data\\listings.csv'
 INTO TABLE stg_listings
@@ -112,10 +128,7 @@ FIELDS TERMINATED BY ','
 OPTIONALLY ENCLOSED BY '"'
 ESCAPED BY '"'
 LINES TERMINATED BY '\n'
-IGNORE 1 LINES                   #lisitng tables mei bhot saare columns ha lakin humne kuchh he chahiye but sql csv files ke columns ko position wise import krta ha
-                                #isliye humne jo csv k columns nahi chahiye humare table mei unke liye dummy column bana diye ha aur 
-                                #unko @dummy variable mei store kr diya ha taki wo import ho jaye but table mei na aaye  mtlb sql unhe ignore krde humara table banate waqt 
-                                #jisse hum sirf neccesary columns apne database ke tables mei import krke apna kaam kr ske easily
+IGNORE 1 LINES
 (
     listing_id,
     @dummy,
@@ -209,7 +222,10 @@ IGNORE 1 LINES                   #lisitng tables mei bhot saare columns ha lakin
     reviews_per_month
 );
 
+-- Checking for warnings generated during data import
 SHOW WARNINGS LIMIT 10;
+
+-- Creating a staging table for historical customer reviews
 CREATE TABLE stg_reviews (
     listing_id BIGINT,
     review_id BIGINT,
@@ -219,7 +235,7 @@ CREATE TABLE stg_reviews (
     comments LONGTEXT
 );
 
-
+-- Importing review records, including customer feedback
 LOAD DATA LOCAL INFILE
 'C:\\Users\\Lenovo\\OneDrive\\Desktop\\Air_bnb_Data\\reviews.csv'
 INTO TABLE stg_reviews
@@ -229,15 +245,17 @@ OPTIONALLY ENCLOSED BY '"'
 ESCAPED BY '"'
 LINES TERMINATED BY '\n'
 IGNORE 1 LINES;
+
 SHOW WARNINGS LIMIT 10;
 
-
+-- Verifying the total number of imported listings and reviews
 SELECT COUNT(*) AS total_listings
 FROM stg_listings;
 
 SELECT COUNT(*) AS total_reviews
 FROM stg_reviews;
 
+-- Inspecting sample records before data transformation
 SELECT * FROM stg_listings LIMIT 5;
 
 SELECT * FROM stg_reviews LIMIT 5;

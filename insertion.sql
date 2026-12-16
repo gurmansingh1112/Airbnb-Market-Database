@@ -84,8 +84,8 @@ SELECT * FROM hosts LIMIT 10;
 Describe listings;
 
 
--- Staging se clean data final listings table mein daalna hai
--- Staging se clean data final listings mein daalna hai
+-- Insert cleaned listing data from staging into the final listings table
+-- Insert cleaned listing data from staging into the final listings table
 INSERT INTO listings (
     listing_id, listing_name, host_id, neighbourhood_id,
     latitude, longitude, property_type, room_type,
@@ -106,9 +106,9 @@ SELECT
     NULLIF(s.accommodates, ''),
     NULLIF(s.bedrooms, ''),
     NULLIF(s.beds, ''),
-    -- Price se dollar aur comma hata rahe hain
+    -- Remove the dollar sign and commas from the price
     NULLIF(REPLACE(REPLACE(s.price, '$', ''), ',', ''), ''),
-    -- Khaali values ko NULL bana rahe hain
+    -- Convert empty values to NULL
     NULLIF(s.minimum_nights, ''),
     NULLIF(s.maximum_nights, ''),
     NULLIF(s.availability_365, ''),
@@ -118,43 +118,43 @@ SELECT
     NULLIF(s.review_scores_rating, ''),
     NULLIF(s.reviews_per_month, '')
 FROM stg_listings s
--- Naam match karke neighbourhood ID le rahe hain
+-- Match names and retrieve the neighbourhood ID
 JOIN boroughs b
 ON TRIM(s.neighbourhood_group) = b.borough_name
 JOIN neighbourhoods n
 ON TRIM(s.neighbourhood) = n.neighbourhood_name
 AND b.borough_id = n.borough_id;
 
--- Check karna hai ki saari 12376 listings insert hui hain
+-- Check that all 12,376 listings were inserted
 SELECT COUNT(*) FROM listings;
 
--- Check karna hai ki cleaned data sahi dikh raha hai
+-- Check that the cleaned data looks correct
 SELECT * FROM listings LIMIT 5;
 
--- Total reviews aur unique review IDs compare karni hain
--- Taaki duplicate IDs ka pata chale
+-- Compare the total reviews and unique review IDs
+-- This helps identify duplicate IDs
 
 SELECT
     COUNT(*) AS total_reviews,
     COUNT(DISTINCT review_id) AS unique_reviews
 FROM stg_reviews;
 
--- Missing review IDs check karni hain
+-- Check for missing review IDs
 SELECT COUNT(*)
 FROM stg_reviews
 WHERE review_id IS NULL;
 
--- Repeated review IDs ka sample dekhna hai
+-- View a sample of repeated review IDs
 SELECT review_id, COUNT(*) AS total
 FROM stg_reviews
 GROUP BY review_id
 HAVING COUNT(*) > 1
 LIMIT 5;
 
--- Final table ka structure dekhna hai
+-- View the structure of the final table
 DESCRIBE reviews;
 
--- Har review ID ka ek hi record insert karna hai
+-- Insert only one record for each review ID
 INSERT INTO reviews (
     review_id, listing_id, review_date,
     reviewer_id, reviewer_name, comments
@@ -164,26 +164,26 @@ SELECT
     reviewer_id, reviewer_name, comments
 FROM (
     SELECT *,
-        -- Same ID wale records ko numbering deni hai
+        -- Assign row numbers to records with the same ID
         ROW_NUMBER() OVER (
             PARTITION BY review_id
             ORDER BY review_date DESC
         ) AS rn
     FROM stg_reviews
 ) AS r
--- Har ID ka sirf pehla record lena hai
+-- Select only the first record for each ID
 WHERE rn = 1;
 
--- Total inserted reviews check karne hain
+-- Check the total number of inserted reviews
 SELECT COUNT(*) FROM reviews;
 
--- Calendar ke columns check karne hain insertion ke liye
+-- Check the calendar columns for insertion
 DESCRIBE calendar;
 
--- Total calendar records check karne hain
+-- Check the total number of calendar records
 SELECT COUNT(*) FROM stg_calendar;
 
--- Staging se calendar ka data final table mein daalna hai
+-- Insert calendar data from staging into the final table
 INSERT INTO calendar (
     listing_id, date, available,
     minimum_nights, maximum_nights
@@ -191,20 +191,20 @@ INSERT INTO calendar (
 SELECT
     listing_id,
     date,
-    -- Available hai toh 1, nahi toh 0
+    -- Convert available to 1 and unavailable to 0
     CASE
         WHEN available = 't' THEN 1
         WHEN available = 'f' THEN 0
         ELSE NULL
     END,
-    -- Khaali values ko NULL banana hai
+    -- Convert empty values to NULL
     NULLIF(minimum_nights, ''),
     NULLIF(maximum_nights, '')
 FROM stg_calendar;
 
 
--- Check karna hai ki saare records insert hue
+-- Check that all records were inserted
 SELECT COUNT(*) FROM calendar;
 
--- Sample data check karna hai
+-- Check a sample of the data
 SELECT * FROM calendar LIMIT 5;
